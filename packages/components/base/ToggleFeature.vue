@@ -28,6 +28,7 @@ const handleToggle = (value) => {
       v-for="option in options"
       :key="option.value"
       type="button"
+      @mousedown.prevent
       @click="handleToggle(option.value)"
       class="relative flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-300 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
       :class="[

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, inject, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { isEmptyValue } from '@packages/utils/Validator.js'
 
 const props = defineProps({
@@ -249,8 +249,16 @@ const onInput = (event) => {
   emit('update:modelValue', event.target.value)
 }
 
+const baseSheetClosing = inject('baseSheetClosing', null)
+
 const onBlur = (event) => {
-  touched.value = true
+  const isClosingSheet = Boolean(
+    baseSheetClosing?.value ||
+    event?.relatedTarget?.closest?.('[data-sheet-close]')
+  )
+  if (!isClosingSheet) {
+    touched.value = true
+  }
   if (isMoneyType.value && event && event.target) {
     const evaluated = evaluateMath(event.target.value)
     const normalized = normalizeMoneyValue(evaluated)

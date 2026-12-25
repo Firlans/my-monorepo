@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, useAttrs, watch } from 'vue'
+import { computed, inject, onMounted, ref, useAttrs, watch } from 'vue'
 
 const props = defineProps({
   modelValue: {
@@ -234,7 +234,14 @@ const onChange = (event) => {
   emit('update:modelValue', event.target.value)
 }
 
+const baseSheetClosing = inject('baseSheetClosing', null)
+
 const onBlur = (event) => {
+  const isClosingSheet = Boolean(
+    baseSheetClosing?.value ||
+    event?.relatedTarget?.closest?.('[data-sheet-close]')
+  )
+  if (isClosingSheet) return
   touched.value = true
   event.target.setCustomValidity(getValidationError(event.target.value) || '')
 }
