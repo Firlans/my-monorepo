@@ -75,6 +75,8 @@ const touched = ref(false)
 const inputRef = ref(null)
 const isMoneyType = computed(() => props.type === 'money')
 
+const idNumberFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
+
 const normalizeMoneyValue = (value) => {
   const digits = String(value ?? '').replace(/[^\d+\-*/()]/g, '')
   return digits
@@ -86,7 +88,7 @@ const formatMoneyDisplay = (value) => {
   if (/[-+*/()]/.test(digits)) {
     return digits
   }
-  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(digits))
+  return idNumberFormatter.format(Number(digits))
 }
 
 const evaluateMath = (expr) => {
@@ -100,6 +102,30 @@ const evaluateMath = (expr) => {
     return expr
   }
 }
+
+const calculatorHasOperator = computed(() => {
+  if (!isMoneyType.value) return false
+  return /[-+*/()]/.test(normalizeMoneyValue(props.modelValue))
+})
+
+const calculatorExpressionDisplay = computed(() => {
+  const raw = normalizeMoneyValue(props.modelValue)
+  if (!raw) return ''
+  return raw
+    .replace(/\d+/g, (num) => idNumberFormatter.format(Number(num)))
+    .replace(/([+\-*/])/g, ' $1 ')
+    .replace(/^\-\s+/, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+})
+
+const calculatorPreviewResult = computed(() => {
+  if (!calculatorHasOperator.value) return ''
+  const raw = normalizeMoneyValue(props.modelValue)
+  const evaluated = evaluateMath(raw)
+  if (!evaluated || !/^-?\d+$/.test(evaluated)) return ''
+  return idNumberFormatter.format(Number(evaluated))
+})
 
 const displayValue = computed(() => {
   if (isMoneyType.value) return formatMoneyDisplay(props.modelValue)
@@ -289,13 +315,35 @@ const onInvalid = (event) => {
         @invalid="onInvalid" />
 
       <Teleport to="body">
-        <div v-if="showCalculator" class="fixed inset-x-0 bottom-0 z-50 bg-slate-100 p-4 pb-8 rounded-t-3xl shadow-2xl border-t border-slate-200 transform transition-transform duration-300 ease-out">
+        <div
+          v-if="showCalculator"
+          class="fixed inset-x-0 bottom-0 z-[60] bg-slate-100 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] rounded-t-3xl shadow-2xl border-t border-slate-200 transform transition-transform duration-300 ease-out"
+          @mousedown.prevent
+        >
           <!-- Header -->
-          <div class="flex justify-between items-center mb-4 px-1">
-            <span class="text-slate-500 font-medium text-sm">Kalkulator</span>
-            <button type="button" @pointerdown.prevent="onClose" class="text-blue-600 font-bold px-4 py-2 bg-blue-100/50 hover:bg-blue-100 rounded-xl transition-colors">
+          <div class="flex justify-between items-center mb-3 px-1">
+            <span class="text-slate-600 font-medium text-sm truncate pr-3">
+              {{ label || 'Kalkulator' }}
+            </span>
+            <button type="button" @pointerdown.prevent="onClose" class="shrink-0 text-blue-600 font-bold px-4 py-2 bg-blue-100/50 hover:bg-blue-100 rounded-xl transition-colors">
               Selesai
             </button>
+          </div>
+
+          <!-- Display Preview -->
+          <div class="mb-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-right shadow-sm">
+            <div
+              class="overflow-x-auto whitespace-nowrap text-2xl font-semibold tabular-nums leading-tight"
+              :class="calculatorExpressionDisplay ? 'text-slate-900' : 'text-slate-400'"
+            >
+              {{ calculatorExpressionDisplay || placeholder || '0' }}
+            </div>
+            <div
+              v-if="calculatorPreviewResult"
+              class="mt-1 overflow-x-auto whitespace-nowrap text-sm font-medium text-blue-600 tabular-nums"
+            >
+              = {{ calculatorPreviewResult }}
+            </div>
           </div>
           
           <!-- Keys Grid -->
